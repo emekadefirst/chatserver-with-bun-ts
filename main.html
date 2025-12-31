@@ -318,7 +318,7 @@
         let currentGroupId = '';
 
         function connect() {
-            ws = new WebSocket(`ws://localhost:3001?userId=${currentUsername}`);
+            ws = new WebSocket(`ws://localhost:3002?userId=${currentUsername}`);
 
             ws.onopen = () => {
                 isConnected = true;

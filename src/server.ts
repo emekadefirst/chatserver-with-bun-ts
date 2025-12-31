@@ -19,7 +19,7 @@ type WebSocketData = {
 const activeConnections = new Map<string, Set<ServerWebSocket<WebSocketData>>>();
 
 const server = Bun.serve<WebSocketData>({
-    port: 3001,
+    port: 3002,
     fetch(req, server) {
         const url = new URL(req.url);
         const userId = url.searchParams.get("userId");
