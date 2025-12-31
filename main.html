@@ -4,73 +4,292 @@
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Chat App</title>
+    <title>Viazuri | Premium Chat</title>
+    <link rel="preconnect" href="https://fonts.googleapis.com">
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+    <link href="https://fonts.googleapis.com/css2?family=Outfit:wght@300;400;500;600;700&display=swap" rel="stylesheet">
     <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        :root {
+            --primary: #6366f1;
+            --primary-hover: #4f46e5;
+            --bg-dark: #0f172a;
+            --glass-bg: rgba(30, 41, 59, 0.7);
+            --glass-border: rgba(148, 163, 184, 0.1);
+            --text-main: #f8fafc;
+            --text-muted: #94a3b8;
+        }
+
+        body {
+            font-family: 'Outfit', sans-serif;
+            background-color: var(--bg-dark);
+            background-image:
+                radial-gradient(at 0% 0%, rgba(99, 102, 241, 0.15) 0px, transparent 50%),
+                radial-gradient(at 100% 0%, rgba(236, 72, 153, 0.1) 0px, transparent 50%);
+            color: var(--text-main);
+            overflow: hidden;
+        }
+
+        .glass {
+            background: var(--glass-bg);
+            backdrop-filter: blur(12px);
+            -webkit-backdrop-filter: blur(12px);
+            border: 1px solid var(--glass-border);
+        }
+
+        .glass-card {
+            background: rgba(30, 41, 59, 0.4);
+            border: 1px solid rgba(148, 163, 184, 0.05);
+            transition: all 0.3s ease;
+        }
+
+        .glass-card:hover {
+            background: rgba(30, 41, 59, 0.6);
+            border-color: rgba(99, 102, 241, 0.3);
+        }
+
+        /* Animations */
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+
+        @keyframes slideIn {
+            from {
+                transform: translateX(20px);
+                opacity: 0;
+            }
+
+            to {
+                transform: translateX(0);
+                opacity: 1;
+            }
+        }
+
+        .animate-fade-in {
+            animation: fadeIn 0.4s ease-out forwards;
+        }
+
+        .animate-slide-in {
+            animation: slideIn 0.3s ease-out forwards;
+        }
+
+        /* Custom Scrollbar */
+        ::-webkit-scrollbar {
+            width: 6px;
+        }
+
+        ::-webkit-scrollbar-track {
+            background: transparent;
+        }
+
+        ::-webkit-scrollbar-thumb {
+            background: rgba(148, 163, 184, 0.2);
+            border-radius: 10px;
+        }
+
+        ::-webkit-scrollbar-thumb:hover {
+            background: rgba(148, 163, 184, 0.4);
+        }
+
+        .msg-bubble {
+            max-width: 80%;
+            position: relative;
+            transition: all 0.2s ease;
+        }
+
+        .msg-bubble:hover {
+            transform: scale(1.01);
+        }
+
+        .msg-sent {
+            background: linear-gradient(135deg, var(--primary), #818cf8);
+            color: white;
+            border-radius: 20px 20px 4px 20px;
+            box-shadow: 0 4px 15px rgba(99, 102, 241, 0.3);
+        }
+
+        .msg-received {
+            background: var(--glass-bg);
+            border: 1px solid var(--glass-border);
+            color: var(--text-main);
+            border-radius: 20px 20px 20px 4px;
+        }
+
+        .shimmer {
+            background: linear-gradient(90deg, transparent, rgba(255, 255, 255, 0.05), transparent);
+            background-size: 200% 100%;
+            animation: shimmer 2s infinite;
+        }
+
+        @keyframes shimmer {
+            0% {
+                background-position: -200% 0;
+            }
+
+            100% {
+                background-position: 200% 0;
+            }
+        }
+
+        #messages {
+            scroll-behavior: smooth;
+        }
+    </style>
 </head>
 
-<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
-    <!-- Room Selection Screen -->
-    <div id="roomSelection" class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
-        <div class="text-center mb-8">
-            <h1 class="text-3xl font-bold text-gray-800 mb-2">Join Chat Room</h1>
-            <p class="text-gray-600">Enter a room name to start chatting</p>
+<body class="min-h-screen flex items-center justify-center p-0 md:p-6 lg:p-12">
+
+    <!-- Auth / Room Selection Screen -->
+    <div id="roomSelection"
+        class="w-full max-w-lg glass rounded-[2rem] p-10 shadow-2xl relative overflow-hidden z-10 animate-fade-in">
+        <div class="absolute top-0 left-0 w-full h-1 shimmer opacity-50"></div>
+
+        <div class="text-center mb-10">
+            <div
+                class="w-20 h-20 bg-indigo-600/20 rounded-2xl flex items-center justify-center mx-auto mb-6 border border-indigo-500/30">
+                <svg xmlns="http://www.w3.org/2000/svg" class="w-10 h-10 text-indigo-400" fill="none"
+                    viewBox="0 0 24 24" stroke="currentColor">
+                    <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                        d="M8 12h.01M12 12h.01M16 12h.01M21 12c0 4.418-4.03 8-9 8a9.863 9.863 0 01-4.255-.949L3 20l1.395-3.72C3.512 15.042 3 13.574 3 12c0-4.418 4.03-8 9-8s9 3.582 9 8z" />
+                </svg>
+            </div>
+            <h1 class="text-4xl font-bold tracking-tight mb-3">Viazuri Chat</h1>
+            <p class="text-slate-400 font-light">Experience real-time elegance</p>
         </div>
 
-        <div class="space-y-4">
-            <input type="text" id="usernameInput" placeholder="Your name"
-                class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
-                autocomplete="off" />
-            <input type="text" id="roomInput" placeholder="Room name (e.g., general, random)"
-                class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
-                autocomplete="off" />
+        <div class="space-y-6">
+            <div class="space-y-2">
+                <label class="text-sm font-medium text-slate-300 ml-1">Identity</label>
+                <input type="text" id="usernameInput" placeholder="Enter your display name"
+                    class="w-full glass-card text-white placeholder-slate-500 rounded-2xl px-6 py-4 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all"
+                    autocomplete="off" />
+            </div>
+
+            <div class="space-y-2">
+                <label class="text-sm font-medium text-slate-300 ml-1">Chatroom</label>
+                <input type="text" id="roomInput" placeholder="Room name (e.g. Design, General)"
+                    class="w-full glass-card text-white placeholder-slate-500 rounded-2xl px-6 py-4 focus:outline-none focus:ring-2 focus:ring-indigo-500/50 outline-none transition-all"
+                    autocomplete="off" />
+            </div>
+
             <button id="joinBtn"
-                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95">
-                Join Room
+                class="w-full bg-indigo-600 hover:bg-indigo-500 text-white py-5 rounded-2xl font-bold text-lg shadow-lg hover:shadow-indigo-500/20 transition-all duration-300 transform hover:-translate-y-1 active:translate-y-0 mt-4">
+                Enter Atmosphere
             </button>
         </div>
 
-        <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
-            <p class="text-gray-700 text-sm">💡 <strong>Tip:</strong> Anyone with the same room name will see your
-                messages!</p>
+        <div class="mt-8 text-center text-xs text-slate-500 uppercase tracking-widest font-semibold opacity-60">
+            Powered by Bun WebSocket
         </div>
     </div>
 
-    <!-- Chat Screen -->
+    <!-- Main Chat Interface -->
     <div id="chatScreen"
-        class="hidden w-full max-w-4xl h-[600px] bg-white rounded-2xl shadow-xl border border-gray-200 flex flex-col overflow-hidden">
-        <!-- Header -->
-        <div class="bg-blue-600 p-4 flex items-center justify-between">
-            <div class="flex items-center gap-3">
-                <div class="w-3 h-3 rounded-full bg-green-400 animate-pulse"></div>
-                <div>
-                    <h1 class="text-white font-bold text-xl">Room: <span id="roomName"></span></h1>
-                    <p class="text-white/70 text-xs" id="username"></p>
+        class="hidden w-full max-w-6xl h-[90vh] glass rounded-[2.5rem] shadow-2xl flex relative overflow-hidden animate-fade-in group">
+
+        <!-- Sidebar: Active Users / Info -->
+        <div class="w-80 border-r border-slate-700/30 hidden lg:flex flex-col bg-slate-900/30">
+            <div class="p-8 border-b border-slate-700/30">
+                <div class="flex items-center gap-4 mb-2">
+                    <div
+                        class="w-10 h-10 bg-indigo-500/20 rounded-xl flex items-center justify-center border border-indigo-500/30">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="w-6 h-6 text-indigo-400" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M17 20h5v-2a3 3 0 00-5.356-1.857M17 20H7m10 0v-2c0-.656-.126-1.283-.356-1.857M7 20H2v-2a3 3 0 015.356-1.857M7 20v-2c0-.656.126-1.283.356-1.857m0 0a5.002 5.002 0 019.288 0M15 7a3 3 0 11-6 0 3 3 0 016 0zm6 3a2 2 0 11-4 0 2 2 0 014 0zM7 10a2 2 0 11-4 0 2 2 0 014 0z" />
+                        </svg>
+                    </div>
+                    <div>
+                        <h2 class="font-bold text-slate-100">Audience</h2>
+                        <span class="text-xs text-indigo-400 font-medium uppercase tracking-tighter" id="memberCount">0
+                            Online</span>
+                    </div>
                 </div>
             </div>
-            <div class="flex items-center gap-3">
-                <div class="text-white/80 text-sm" id="status">Connected</div>
-                <button id="leaveBtn" class="text-white/80 hover:text-white text-sm underline">Leave</button>
+
+            <div id="sidebarList" class="flex-1 overflow-y-auto p-4 space-y-2">
+                <!-- Members will be injected here -->
+            </div>
+
+            <div class="p-6 bg-indigo-600/5 mt-auto">
+                <div class="flex items-center gap-3 glass-card p-4 rounded-2xl">
+                    <div class="w-12 h-12 rounded-full bg-slate-700 flex items-center justify-center text-xl font-bold text-white border-2 border-indigo-500/50"
+                        id="userAvatar">A</div>
+                    <div class="flex-1 min-w-0">
+                        <p class="text-sm font-bold truncate" id="sideUsername">User</p>
+                        <p class="text-[10px] text-green-400 uppercase tracking-widest font-bold">Active Now</p>
+                    </div>
+                </div>
             </div>
         </div>
 
-        <!-- Messages Container -->
-        <div id="messages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50">
-            <div class="text-center text-gray-500 text-sm">
-                Connected to chat server
-            </div>
-        </div>
+        <!-- Chat Area -->
+        <div class="flex-1 flex flex-col min-w-0">
+            <!-- Navbar -->
+            <header class="h-24 px-10 flex items-center justify-between border-b border-slate-700/30 relative z-20">
+                <div class="flex items-center gap-6">
+                    <div
+                        class="lg:hidden w-12 h-12 rounded-2xl bg-indigo-500/20 flex items-center justify-center border border-indigo-500/30">
+                        <span id="roomInitial" class="text-indigo-400 font-bold text-xl">R</span>
+                    </div>
+                    <div>
+                        <h1 class="text-2xl font-bold tracking-tight" id="roomNameHeader">Lobby</h1>
+                        <div class="flex items-center gap-2 mt-1">
+                            <span
+                                class="block w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.83)]"></span>
+                            <span class="text-xs font-semibold text-slate-400 uppercase tracking-widest"
+                                id="statusLabel">Connected</span>
+                        </div>
+                    </div>
+                </div>
 
-        <!-- Input Area -->
-        <div class="p-4 bg-white border-t border-gray-200">
-            <div class="flex gap-3">
-                <input type="text" id="messageInput" placeholder="Type your message..."
-                    class="flex-1 bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
-                    autocomplete="off" />
-                <button id="sendBtn"
-                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
-                    Send
-                </button>
-            </div>
+                <div class="flex items-center gap-4">
+                    <button id="leaveBtn"
+                        class="px-5 py-2.5 rounded-xl bg-slate-800/50 hover:bg-rose-500/20 text-slate-400 hover:text-rose-400 font-medium text-sm transition-all border border-slate-700/50 hover:border-rose-500/50">
+                        Terminate Session
+                    </button>
+                </div>
+            </header>
+
+            <!-- Conversations -->
+            <main id="messages" class="flex-1 overflow-y-auto p-10 space-y-8 scrollbar-hide">
+                <div class="text-center py-10 opacity-30 select-none">
+                    <div class="w-px h-12 bg-indigo-500/50 mx-auto mb-4"></div>
+                    <p class="text-xs font-bold uppercase tracking-[0.3em]">Communication Stream Initialized</p>
+                </div>
+            </main>
+
+            <!-- Keyboard Interaction -->
+            <footer class="p-8 relative">
+                <div class="max-w-4xl mx-auto flex items-end gap-4 glass-card p-3 rounded-[2rem] shadow-xl">
+                    <button class="p-3 text-slate-400 hover:text-indigo-400 transition-colors">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-7 w-7" fill="none" viewBox="0 0 24 24"
+                            stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M15.172 7l-6.586 6.586a2 2 0 102.828 2.828l6.414-6.586a4 4 0 00-5.656-5.656l-6.415 6.585a6 6 0 108.486 8.486L20.5 13" />
+                        </svg>
+                    </button>
+                    <textarea id="messageInput" rows="1" placeholder="Project your thoughts..."
+                        class="flex-1 bg-transparent text-slate-100 placeholder-slate-500 border-none focus:ring-0 py-3 text-lg resize-none min-h-[44px]"
+                        style="max-height: 150px;"></textarea>
+                    <button id="sendBtn"
+                        class="bg-indigo-600 hover:bg-indigo-500 text-white w-12 h-12 rounded-2xl flex items-center justify-center transition-all shadow-lg hover:shadow-indigo-500/20 transform hover:scale-110 active:scale-95">
+                        <svg xmlns="http://www.w3.org/2000/svg" class="h-6 w-6 rotate-90" fill="none"
+                            viewBox="0 0 24 24" stroke="currentColor">
+                            <path stroke-linecap="round" stroke-linejoin="round" stroke-width="2"
+                                d="M12 19l9 2-9-18-9 18 9-2zm0 0v-8" />
+                        </svg>
+                    </button>
+                </div>
+            </footer>
         </div>
     </div>
 
@@ -80,9 +299,13 @@
         const messagesDiv = document.getElementById('messages');
         const messageInput = document.getElementById('messageInput');
         const sendBtn = document.getElementById('sendBtn');
-        const statusDiv = document.getElementById('status');
-        const roomNameDiv = document.getElementById('roomName');
-        const usernameDiv = document.getElementById('username');
+        const statusLabel = document.getElementById('statusLabel');
+        const roomNameHeader = document.getElementById('roomNameHeader');
+        const roomInitial = document.getElementById('roomInitial');
+        const sideUsername = document.getElementById('sideUsername');
+        const userAvatar = document.getElementById('userAvatar');
+        const sidebarList = document.getElementById('sidebarList');
+        const memberCount = document.getElementById('memberCount');
         const usernameInput = document.getElementById('usernameInput');
         const roomInput = document.getElementById('roomInput');
         const joinBtn = document.getElementById('joinBtn');
@@ -95,16 +318,13 @@
         let currentGroupId = '';
 
         function connect() {
-            // Pass username as userId
             ws = new WebSocket(`ws://localhost:3001?userId=${currentUsername}`);
 
             ws.onopen = () => {
                 isConnected = true;
-                statusDiv.textContent = 'Connected';
-                statusDiv.classList.add('text-green-400');
-                sendBtn.disabled = false;
+                statusLabel.textContent = 'Operational';
+                statusLabel.parentElement.querySelector('span:first-child').className = 'block w-2 h-2 rounded-full bg-green-500 shadow-[0_0_8px_rgba(34,197,94,0.83)]';
 
-                // Send join room message
                 ws.send(JSON.stringify({
                     type: 'join',
                     room: currentRoom,
@@ -115,75 +335,76 @@
             ws.onmessage = (event) => {
                 try {
                     const data = JSON.parse(event.data);
+                    console.log("Inbound Payload:", data);
 
                     if (data.type === 'message') {
-                        addMessage(data.message, data.username, data.username === currentUsername ? 'sent' : 'received');
+                        renderMessage(data.message, data.username, data.username === currentUsername);
                     } else if (data.type === 'system') {
-                        addSystemMessage(data.message);
+                        renderSystemMessage(data.message);
                         if (data.data && data.data.groupId) {
                             currentGroupId = data.data.groupId;
-                            console.log("Joined Group ID:", currentGroupId);
                         }
                     } else if (data.type === 'new_message') {
-                        // Handle standard server broadcast format just in case
-                        addMessage(data.data.message_text, data.data.sender_id, data.data.sender_id === currentUsername ? 'sent' : 'received');
+                        renderMessage(data.data.message_text, data.data.sender_id, data.data.sender_id === currentUsername);
                     }
                 } catch (e) {
-                    // If not JSON, treat as plain text
-                    console.log("Received non-JSON:", event.data);
+                    console.error("Payload corruption detected:", e);
                 }
             };
 
             ws.onclose = () => {
                 isConnected = false;
-                statusDiv.textContent = 'Disconnected';
-                statusDiv.classList.remove('text-green-400');
-                statusDiv.classList.add('text-red-400');
-                addSystemMessage('Disconnected from server');
-                sendBtn.disabled = true;
-
-                // Attempt to reconnect after 3 seconds
-                // setTimeout(connect, 3000); // Disable auto-reconnect for now to avoid loops during dev
-            };
-
-            ws.onerror = (error) => {
-                console.error('WebSocket error:', error);
-                addSystemMessage('Connection error');
+                statusLabel.textContent = 'Disconnected';
+                statusLabel.parentElement.querySelector('span:first-child').className = 'block w-2 h-2 rounded-full bg-rose-500 shadow-[0_0_8px_rgba(244,63,94,0.83)]';
+                renderSystemMessage('Atmosphere signal lost. Reconnecting...');
+                // setTimeout(connect, 5000);
             };
         }
 
-        function addMessage(text, username, type) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = `flex ${type === 'sent' ? 'justify-end' : 'justify-start'}`;
-
-            const bubble = document.createElement('div');
-            bubble.className = `max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${type === 'sent'
-                    ? 'bg-blue-600 text-white rounded-br-sm'
-                    : 'bg-white text-gray-800 rounded-bl-sm border border-gray-200 shadow-sm'
-                }`;
-
-            if (type === 'received') {
-                const nameSpan = document.createElement('div');
-                nameSpan.className = 'text-blue-600 text-xs font-semibold mb-1';
-                nameSpan.textContent = username;
-                bubble.appendChild(nameSpan);
-            }
-
-            const textSpan = document.createElement('div');
-            textSpan.textContent = text;
-            bubble.appendChild(textSpan);
-
-            messageDiv.appendChild(bubble);
-            messagesDiv.appendChild(messageDiv);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        function getAvatarColor(str) {
+            const colors = ['bg-indigo-500', 'bg-emerald-500', 'bg-amber-500', 'bg-rose-500', 'bg-violet-500', 'bg-sky-500'];
+            let hash = 0;
+            for (let i = 0; i < str.length; i++) hash = str.charCodeAt(i) + ((hash << 5) - hash);
+            return colors[Math.abs(hash) % colors.length];
         }
 
-        function addSystemMessage(text) {
-            const messageDiv = document.createElement('div');
-            messageDiv.className = 'text-center text-gray-500 text-sm';
-            messageDiv.textContent = text;
-            messagesDiv.appendChild(messageDiv);
-            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        function renderMessage(text, username, isMe) {
+            const wrapper = document.createElement('div');
+            wrapper.className = `flex group/msg ${isMe ? 'justify-end' : 'justify-start'} animate-slide-in`;
+
+            const time = new Date().toLocaleTimeString([], { hour: '2-digit', minute: '2-digit' });
+
+            const avatar = !isMe ? `
+                <div class="w-10 h-10 rounded-xl mr-3 self-end flex items-center justify-center text-white text-xs font-bold ${getAvatarColor(username)} border border-white/10">
+                    ${username.charAt(0).toUpperCase()}
+                </div>
+            ` : '';
+
+            wrapper.innerHTML = `
+                ${avatar}
+                <div class="msg-bubble ${isMe ? 'msg-sent' : 'msg-received'} p-4 shadow-sm group-hover/msg:shadow-md">
+                    ${!isMe ? `<div class="text-[10px] font-bold text-indigo-400 mb-1 tracking-widest uppercase">${username}</div>` : ''}
+                    <div class="text-[15px] leading-relaxed break-words font-normal">${text}</div>
+                    <div class="text-[9px] ${isMe ? 'text-indigo-100/60' : 'text-slate-500'} mt-2 flex justify-end font-bold uppercase tracking-tighter italic">
+                        ${time}
+                    </div>
+                </div>
+            `;
+
+            messagesDiv.appendChild(wrapper);
+            messagesDiv.scrollTo({ top: messagesDiv.scrollHeight, behavior: 'smooth' });
+        }
+
+        function renderSystemMessage(text) {
+            const systemDiv = document.createElement('div');
+            systemDiv.className = 'flex justify-center my-4 opacity-40 animate-fade-in px-8';
+            systemDiv.innerHTML = `
+                <div class="bg-slate-800/30 px-4 py-1 rounded-full border border-slate-700/50 text-[10px] uppercase tracking-[0.2em] font-bold text-slate-300">
+                    ${text}
+                </div>
+            `;
+            messagesDiv.appendChild(systemDiv);
+            messagesDiv.scrollTo({ top: messagesDiv.scrollHeight, behavior: 'smooth' });
         }
 
         function sendMessage() {
@@ -197,61 +418,53 @@
                     groupId: currentGroupId
                 }));
                 messageInput.value = '';
+                messageInput.style.height = 'auto';
             }
         }
 
         function joinRoom() {
-            const username = usernameInput.value.trim();
+            const user = usernameInput.value.trim();
             const room = roomInput.value.trim();
 
-            if (username && room) {
-                currentUsername = username;
+            if (user && room) {
+                currentUsername = user;
                 currentRoom = room;
 
-                roomNameDiv.textContent = room;
-                usernameDiv.textContent = username;
+                roomNameHeader.textContent = room;
+                roomInitial.textContent = room.charAt(0).toUpperCase();
+                sideUsername.textContent = user;
+                userAvatar.textContent = user.charAt(0).toUpperCase();
+                userAvatar.className = `w-12 h-12 rounded-full flex items-center justify-center text-xl font-bold text-white border-2 border-indigo-500/50 ${getAvatarColor(user)}`;
 
                 roomSelection.classList.add('hidden');
                 chatScreen.classList.remove('hidden');
 
                 connect();
             } else {
-                alert('Please enter both username and room name');
+                alert('Both fields are mandatory to stabilize the connection.');
             }
         }
 
-        function leaveRoom() {
-            if (ws) {
-                // ws.send(JSON.stringify({
-                //     type: 'leave',
-                //     room: currentRoom,
-                //     username: currentUsername
-                // }));
-                ws.close();
-            }
-
-            chatScreen.classList.add('hidden');
-            roomSelection.classList.remove('hidden');
-            messagesDiv.innerHTML = '<div class="text-center text-gray-500 text-sm">Connected to chat server</div>';
-            usernameInput.value = '';
-            roomInput.value = '';
-            currentGroupId = '';
-        }
+        // Auto-expand textarea
+        messageInput.addEventListener('input', function () {
+            this.style.height = 'auto';
+            this.style.height = (this.scrollHeight) + 'px';
+        });
 
         joinBtn.addEventListener('click', joinRoom);
-        roomInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') joinRoom();
-        });
-        usernameInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') joinRoom();
+        [usernameInput, roomInput].forEach(el => {
+            el.addEventListener('keypress', (e) => { if (e.key === 'Enter') joinRoom(); });
         });
 
         sendBtn.addEventListener('click', sendMessage);
-        messageInput.addEventListener('keypress', (e) => {
-            if (e.key === 'Enter') sendMessage();
+        messageInput.addEventListener('keydown', (e) => {
+            if (e.key === 'Enter' && !e.shiftKey) {
+                e.preventDefault();
+                sendMessage();
+            }
         });
 
-        leaveBtn.addEventListener('click', leaveRoom);
+        leaveBtn.addEventListener('click', () => { location.reload(); });
     </script>
 </body>
 
