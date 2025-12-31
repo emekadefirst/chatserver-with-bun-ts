@@ -1,0 +1,258 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Chat App</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+</head>
+
+<body class="bg-gray-100 min-h-screen flex items-center justify-center p-4">
+    <!-- Room Selection Screen -->
+    <div id="roomSelection" class="w-full max-w-md bg-white rounded-2xl shadow-xl border border-gray-200 p-8">
+        <div class="text-center mb-8">
+            <h1 class="text-3xl font-bold text-gray-800 mb-2">Join Chat Room</h1>
+            <p class="text-gray-600">Enter a room name to start chatting</p>
+        </div>
+
+        <div class="space-y-4">
+            <input type="text" id="usernameInput" placeholder="Your name"
+                class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
+                autocomplete="off" />
+            <input type="text" id="roomInput" placeholder="Room name (e.g., general, random)"
+                class="w-full bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
+                autocomplete="off" />
+            <button id="joinBtn"
+                class="w-full bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95">
+                Join Room
+            </button>
+        </div>
+
+        <div class="mt-6 p-4 bg-blue-50 rounded-lg border border-blue-100">
+            <p class="text-gray-700 text-sm">💡 <strong>Tip:</strong> Anyone with the same room name will see your
+                messages!</p>
+        </div>
+    </div>
+
+    <!-- Chat Screen -->
+    <div id="chatScreen"
+        class="hidden w-full max-w-4xl h-[600px] bg-white rounded-2xl shadow-xl border border-gray-200 flex flex-col overflow-hidden">
+        <!-- Header -->
+        <div class="bg-blue-600 p-4 flex items-center justify-between">
+            <div class="flex items-center gap-3">
+                <div class="w-3 h-3 rounded-full bg-green-400 animate-pulse"></div>
+                <div>
+                    <h1 class="text-white font-bold text-xl">Room: <span id="roomName"></span></h1>
+                    <p class="text-white/70 text-xs" id="username"></p>
+                </div>
+            </div>
+            <div class="flex items-center gap-3">
+                <div class="text-white/80 text-sm" id="status">Connected</div>
+                <button id="leaveBtn" class="text-white/80 hover:text-white text-sm underline">Leave</button>
+            </div>
+        </div>
+
+        <!-- Messages Container -->
+        <div id="messages" class="flex-1 overflow-y-auto p-6 space-y-4 bg-gray-50">
+            <div class="text-center text-gray-500 text-sm">
+                Connected to chat server
+            </div>
+        </div>
+
+        <!-- Input Area -->
+        <div class="p-4 bg-white border-t border-gray-200">
+            <div class="flex gap-3">
+                <input type="text" id="messageInput" placeholder="Type your message..."
+                    class="flex-1 bg-gray-50 text-gray-800 placeholder-gray-400 rounded-xl px-4 py-3 focus:outline-none focus:ring-2 focus:ring-blue-500 border border-gray-300"
+                    autocomplete="off" />
+                <button id="sendBtn"
+                    class="bg-blue-600 hover:bg-blue-700 text-white px-6 py-3 rounded-xl font-semibold transition-all duration-200 hover:scale-105 active:scale-95 disabled:opacity-50 disabled:cursor-not-allowed">
+                    Send
+                </button>
+            </div>
+        </div>
+    </div>
+
+    <script>
+        const roomSelection = document.getElementById('roomSelection');
+        const chatScreen = document.getElementById('chatScreen');
+        const messagesDiv = document.getElementById('messages');
+        const messageInput = document.getElementById('messageInput');
+        const sendBtn = document.getElementById('sendBtn');
+        const statusDiv = document.getElementById('status');
+        const roomNameDiv = document.getElementById('roomName');
+        const usernameDiv = document.getElementById('username');
+        const usernameInput = document.getElementById('usernameInput');
+        const roomInput = document.getElementById('roomInput');
+        const joinBtn = document.getElementById('joinBtn');
+        const leaveBtn = document.getElementById('leaveBtn');
+
+        let ws;
+        let isConnected = false;
+        let currentRoom = '';
+        let currentUsername = '';
+        let currentGroupId = '';
+
+        function connect() {
+            // Pass username as userId
+            ws = new WebSocket(`ws://localhost:3001?userId=${currentUsername}`);
+
+            ws.onopen = () => {
+                isConnected = true;
+                statusDiv.textContent = 'Connected';
+                statusDiv.classList.add('text-green-400');
+                sendBtn.disabled = false;
+
+                // Send join room message
+                ws.send(JSON.stringify({
+                    type: 'join',
+                    room: currentRoom,
+                    username: currentUsername
+                }));
+            };
+
+            ws.onmessage = (event) => {
+                try {
+                    const data = JSON.parse(event.data);
+
+                    if (data.type === 'message') {
+                        addMessage(data.message, data.username, data.username === currentUsername ? 'sent' : 'received');
+                    } else if (data.type === 'system') {
+                        addSystemMessage(data.message);
+                        if (data.data && data.data.groupId) {
+                            currentGroupId = data.data.groupId;
+                            console.log("Joined Group ID:", currentGroupId);
+                        }
+                    } else if (data.type === 'new_message') {
+                        // Handle standard server broadcast format just in case
+                        addMessage(data.data.message_text, data.data.sender_id, data.data.sender_id === currentUsername ? 'sent' : 'received');
+                    }
+                } catch (e) {
+                    // If not JSON, treat as plain text
+                    console.log("Received non-JSON:", event.data);
+                }
+            };
+
+            ws.onclose = () => {
+                isConnected = false;
+                statusDiv.textContent = 'Disconnected';
+                statusDiv.classList.remove('text-green-400');
+                statusDiv.classList.add('text-red-400');
+                addSystemMessage('Disconnected from server');
+                sendBtn.disabled = true;
+
+                // Attempt to reconnect after 3 seconds
+                // setTimeout(connect, 3000); // Disable auto-reconnect for now to avoid loops during dev
+            };
+
+            ws.onerror = (error) => {
+                console.error('WebSocket error:', error);
+                addSystemMessage('Connection error');
+            };
+        }
+
+        function addMessage(text, username, type) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = `flex ${type === 'sent' ? 'justify-end' : 'justify-start'}`;
+
+            const bubble = document.createElement('div');
+            bubble.className = `max-w-xs lg:max-w-md px-4 py-3 rounded-2xl ${type === 'sent'
+                    ? 'bg-blue-600 text-white rounded-br-sm'
+                    : 'bg-white text-gray-800 rounded-bl-sm border border-gray-200 shadow-sm'
+                }`;
+
+            if (type === 'received') {
+                const nameSpan = document.createElement('div');
+                nameSpan.className = 'text-blue-600 text-xs font-semibold mb-1';
+                nameSpan.textContent = username;
+                bubble.appendChild(nameSpan);
+            }
+
+            const textSpan = document.createElement('div');
+            textSpan.textContent = text;
+            bubble.appendChild(textSpan);
+
+            messageDiv.appendChild(bubble);
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function addSystemMessage(text) {
+            const messageDiv = document.createElement('div');
+            messageDiv.className = 'text-center text-gray-500 text-sm';
+            messageDiv.textContent = text;
+            messagesDiv.appendChild(messageDiv);
+            messagesDiv.scrollTop = messagesDiv.scrollHeight;
+        }
+
+        function sendMessage() {
+            const message = messageInput.value.trim();
+            if (message && isConnected) {
+                ws.send(JSON.stringify({
+                    type: 'message',
+                    room: currentRoom,
+                    username: currentUsername,
+                    message: message,
+                    groupId: currentGroupId
+                }));
+                messageInput.value = '';
+            }
+        }
+
+        function joinRoom() {
+            const username = usernameInput.value.trim();
+            const room = roomInput.value.trim();
+
+            if (username && room) {
+                currentUsername = username;
+                currentRoom = room;
+
+                roomNameDiv.textContent = room;
+                usernameDiv.textContent = username;
+
+                roomSelection.classList.add('hidden');
+                chatScreen.classList.remove('hidden');
+
+                connect();
+            } else {
+                alert('Please enter both username and room name');
+            }
+        }
+
+        function leaveRoom() {
+            if (ws) {
+                // ws.send(JSON.stringify({
+                //     type: 'leave',
+                //     room: currentRoom,
+                //     username: currentUsername
+                // }));
+                ws.close();
+            }
+
+            chatScreen.classList.add('hidden');
+            roomSelection.classList.remove('hidden');
+            messagesDiv.innerHTML = '<div class="text-center text-gray-500 text-sm">Connected to chat server</div>';
+            usernameInput.value = '';
+            roomInput.value = '';
+            currentGroupId = '';
+        }
+
+        joinBtn.addEventListener('click', joinRoom);
+        roomInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinRoom();
+        });
+        usernameInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') joinRoom();
+        });
+
+        sendBtn.addEventListener('click', sendMessage);
+        messageInput.addEventListener('keypress', (e) => {
+            if (e.key === 'Enter') sendMessage();
+        });
+
+        leaveBtn.addEventListener('click', leaveRoom);
+    </script>
+</body>
+
+</html>
